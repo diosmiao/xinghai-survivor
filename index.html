@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>星海幸存者</title>
+<link rel="stylesheet" href="style.css?v=20260816c">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+
+<div id="ui">
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="bar-row">
+        <span class="bar-label">船体</span>
+        <div class="bar hp"><div id="hpFill"></div></div>
+        <span id="hpText" class="bar-text"></span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">推进</span>
+        <div class="bar dash"><div id="dashFill"></div></div>
+        <span id="dashText" class="bar-text"></span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">能量</span>
+        <div class="bar xp"><div id="xpFill"></div></div>
+        <span id="xpText" class="bar-text"></span>
+      </div>
+      <div id="combo" class="combo hidden"></div>
+    </div>
+
+    <div class="hud-center">
+      <div id="timer">0:00</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="hud-top">
+        <div class="stats-line">
+          <span class="stat-item"><b id="kills">0</b> 击坠</span>
+          <span class="stat-item"><b id="coins">0</b> 星币</span>
+        </div>
+        <button id="pauseBtn" class="icon-btn" aria-label="暂停"><span></span><span></span></button>
+      </div>
+      <button id="devHudBtn" class="hud-btn hidden">DEV</button>
+    </div>
+    <div class="hud-side hud-side-left">
+      <div id="weaponCount" class="weapon-count">武器 1/5</div>
+      <div id="weaponStrip" class="weapon-strip"></div>
+    </div>
+    <div class="hud-side hud-side-right">
+      <div id="passiveCount" class="weapon-count">模块 0/6</div>
+      <div id="passiveStrip" class="weapon-strip"></div>
+    </div>
+  </div>
+
+  <div id="bossBar" class="hidden">
+    <span id="bossName">湮灭虫后</span>
+    <div class="boss-track"><div id="bossFill"></div></div>
+  </div>
+
+  <div id="devPanel" class="hidden">
+    <div class="dev-head" id="devHead">开发者模式 <span id="devFps"></span><button id="devCollapseBtn">收起</button></div>
+    <div class="dev-stats" id="devStats"></div>
+    <div class="dev-body">
+      <div class="dev-section">
+        <div class="dev-title">武器工具</div>
+        <div class="dev-row"><select id="devWeaponSel"></select></div>
+        <div class="dev-row">
+          <button data-dev="weapon">添加</button>
+          <button data-dev="wremove">移除</button>
+          <button data-dev="wminus">-1</button>
+          <button data-dev="wplus">+1</button>
+          <button data-dev="wlock">锁定</button>
+        </div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-title">模块工具</div>
+        <div class="dev-row"><select id="devPassiveSel"></select></div>
+        <div class="dev-row">
+          <button data-dev="pminus">-1</button>
+          <button data-dev="pplus">+1</button>
+          <button data-dev="plock">锁定</button>
+        </div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-title">战机工具</div>
+        <div class="dev-row"><select id="devCharSel"></select></div>
+        <div class="dev-row"><button data-dev="char">切换战机</button></div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-title">快捷</div>
+        <div class="dev-row">
+          <button data-dev="kill">清屏</button>
+          <button data-dev="heal">无敌</button>
+          <button data-dev="xp">+能量</button>
+          <button data-dev="spawn">刷怪</button>
+        </div>
+        <div class="dev-row">
+          <button data-dev="boss">Boss</button>
+          <button data-dev="death">虚空死神</button>
+          <button data-dev="coins">+星币</button>
+          <button data-dev="clear">清特效</button>
+          <button data-dev="lowq">性能模式：关</button>
+        </div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-title">时间跳转</div>
+        <div class="dev-row">
+          <button data-dev="min5">5分钟</button>
+          <button data-dev="min10">10分钟</button>
+          <button data-dev="min15">15分钟</button>
+        </div>
+      </div>
+      <div class="dev-section">
+        <div class="dev-row">
+          <button data-dev="lvdown">等级-1</button>
+          <button data-dev="lvup">等级+1</button>
+          <button data-dev="lvlock">等级锁</button>
+          <button data-dev="skipup">升级免选：关</button>
+        </div>
+      </div>
+      <button class="dev-build-btn" data-dev="allbuild">全解锁</button>
+      <div class="dev-keys">F1面板 · F2清屏 · F3无敌 · F4能量 · F5刷怪 · F6Boss · F7虚空死神 · F8数字 · F9星币 · F10清特效</div>
+    </div>
+  </div>
+
+  <div id="touchControls" class="hidden">
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <button id="touchDash" class="touch-dash">推进</button>
+  </div>
+
+  <div id="toastWrap"></div>
+
+  <div id="menuScreen" class="overlay">
+    <div class="menu-inner">
+      <h1 class="title">星海幸存者</h1>
+      <canvas id="menuShip" width="340" height="110" class="menu-ship"></canvas>
+      <div class="menu-actions">
+        <button id="continueRunBtn" class="ghost-btn hidden">继续游戏</button>
+        <button id="startBtn" class="ghost-btn">开始游戏</button>
+        <button id="shopBtn" class="ghost-btn">星港改造</button>
+        <button id="saveBtn" class="ghost-btn">存档管理</button>
+        <button id="guideBtn" class="ghost-btn">图鉴</button>
+        <button id="settingsBtn" class="ghost-btn">设置</button>
+        <button id="menuDevBtn" class="ghost-btn">开发者模式：关</button>
+      </div>
+      <div class="menu-meta">
+        <span>星币 <b id="menuCoins">0</b></span>
+        <span>最佳存活 <b id="menuBest">0:00</b></span>
+        <span>最强构筑 <b id="menuBuild">无</b></span>
+      </div>
+      <div class="controls-hint">WASD / 方向键移动 · 空格或 Shift 推进 · P 暂停 · 1/2/3 选择升级</div>
+    </div>
+  </div>
+
+  <div id="shipSelectScreen" class="overlay hidden">
+    <div class="panel-center ship-panel">
+      <h2 id="shipSelectTitle">选择飞船</h2>
+      <div class="char-row" id="shipSelectRow"></div>
+      <div class="menu-actions col">
+        <button id="shipNextBtn" class="primary-btn" disabled>下一步：选择星域</button>
+        <button id="shipBackBtn" class="ghost-btn">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="levelSelectScreen" class="overlay hidden">
+    <div class="panel-center level-panel">
+      <h2 id="levelSelectTitle">选择星域</h2>
+      <div class="level-row" id="levelRow"></div>
+      <button id="levelBackBtn" class="ghost-btn">返回</button>
+    </div>
+  </div>
+
+  <div id="settingsScreen" class="overlay hidden">
+    <div class="panel-center settings-panel">
+      <h2>设置</h2>
+      <div class="settings-row"><span>音效</span><button id="muteBtn" class="ghost-btn">音效：开</button></div>
+      <div class="settings-row"><span>音乐音量</span><input id="musicVol" type="range" min="0" max="100" value="70"></div>
+      <div class="settings-row"><span>音效音量</span><input id="sfxVol" type="range" min="0" max="100" value="90"></div>
+      <div class="settings-row"><span>特效</span><button id="fxBtn" class="ghost-btn">特效：开</button></div>
+      <div class="settings-row"><span>性能模式</span><button id="settingsLowq" class="ghost-btn">性能模式：关</button></div>
+      <div class="settings-row"><span>帧数</span><button id="fpsBtn" class="ghost-btn">帧数：120</button></div>
+      <div class="settings-row"><span>渲染分辨率</span><button id="resBtn" class="ghost-btn">渲染分辨率：2x</button></div>
+      <div class="settings-row"><span>开发者模式</span><button id="devBtn" class="ghost-btn">开发者模式：关</button></div>
+      <button id="settingsCloseBtn" class="primary-btn">返回</button>
+    </div>
+  </div>
+
+  <div id="levelupScreen" class="overlay hidden">
+    <div class="levelup-inner">
+      <div class="levelup-title">升级</div>
+      <div class="card-row" id="cardRow"></div>
+      <div class="levelup-actions">
+        <button id="refreshBtn" class="ghost-btn refresh-btn">刷新选项（剩余 0）</button>
+        <button id="confirmUpgradeBtn" class="ghost-btn confirm-btn hidden">确定选择</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pauseScreen" class="overlay hidden">
+    <div class="panel-center">
+      <h2>已暂停</h2>
+      <div id="evoGuide" class="evo-guide"></div>
+      <div id="buildList" class="build-list"></div>
+      <div class="menu-actions col">
+        <button id="resumeBtn" class="primary-btn">继续出击</button>
+        <button id="pauseSaveBtn" class="ghost-btn">保存当前存档</button>
+        <button id="pauseSettingsBtn" class="ghost-btn">设置</button>
+        <button id="quitBtn" class="danger-btn">返回主界面</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overScreen" class="overlay hidden">
+    <div class="panel-center over-panel">
+      <h2 class="over-title">星海吞没了你</h2>
+      <div class="over-stats">
+        <div class="over-stat"><span>存活时间</span><b id="overTime">0:00</b></div>
+        <div class="over-stat"><span>击坠</span><b id="overKills">0</b></div>
+        <div class="over-stat"><span>等级</span><b id="overLevel">1</b></div>
+        <div class="over-stat"><span>星币</span><b id="overCoins">0</b></div>
+      </div>
+      <div id="overDetailed" class="over-detailed"></div>
+      <div id="overBuild" class="over-build"></div>
+      <div class="menu-actions col">
+        <button id="retryBtn" class="primary-btn">再来一局</button>
+        <button id="overShopBtn" class="ghost-btn">星港改造</button>
+        <button id="menuBtn" class="ghost-btn">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shopScreen" class="overlay hidden">
+    <div class="panel-center shop-panel">
+      <h2>星港改造</h2>
+      <div class="shop-coins">持有星币 <b id="shopCoins">0</b></div>
+      <div class="shop-list" id="shopList"></div>
+      <div class="shop-actions">
+        <button id="shopCloseBtn" class="primary-btn">返回</button>
+        <button id="resetBtn" class="danger-btn">重置改造</button>
+      </div>
+      <div id="resetHint" class="shop-hint"></div>
+    </div>
+  </div>
+
+  <div id="saveScreen" class="overlay hidden">
+    <div class="panel-center save-panel">
+      <h2>存档管理</h2>
+      <div class="save-list" id="saveList"></div>
+      <button id="saveCloseBtn" class="primary-btn">返回</button>
+    </div>
+  </div>
+
+  <div id="guideScreen" class="overlay hidden">
+    <div class="panel-center guide-panel">
+      <h2>图鉴 · 超载百科</h2>
+      <div class="guide-nav">
+        <button class="guide-tab active" data-guide="weapons">武器</button>
+        <button class="guide-tab" data-guide="passives">模块</button>
+        <button class="guide-tab" data-guide="evolve">超载</button>
+        <button class="guide-tab" data-guide="monsters">敌舰</button>
+      </div>
+      <div class="guide-list" id="guideList"></div>
+      <button id="guideCloseBtn" class="primary-btn">返回</button>
+    </div>
+  </div>
+
+  <div id="monsterGuideScreen" class="overlay hidden">
+    <div class="panel-center guide-panel">
+      <h2>敌舰图鉴</h2>
+      <div class="guide-list" id="monsterGuideList"></div>
+      <button id="monsterGuideCloseBtn" class="primary-btn">返回</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('error', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:10px;top:10px;z-index:9999;background:#111;color:#ff6b6b;padding:12px;font:12px monospace;max-width:90vw;white-space:pre-wrap;border:1px solid #ff6b6b';
+  var msg = '';
+  if (e.error && e.error.stack) msg = e.error.stack;
+  else msg = (e.message || '未知错误') + (e.filename ? '\n' + e.filename + ':' + e.lineno + ':' + e.colno : '');
+  d.textContent = '游戏加载出错：\n' + msg;
+  document.body.appendChild(d);
+});
+window.addEventListener('unhandledrejection', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9999;background:#111;color:#ffcf5c;padding:12px;font:12px monospace;max-width:90vw;white-space:pre-wrap;border:1px solid #ffcf5c';
+  var msg = e.reason && e.reason.stack ? e.reason.stack : (e.reason && e.reason.message ? e.reason.message : e.reason);
+  d.textContent = '游戏出错：\n' + msg;
+  document.body.appendChild(d);
+});
+</script>
+
+<script src="js/core.js?v=20260816c"></script>
+<script src="js/data.js?v=20260816c"></script>
+<script src="js/balance.js?v=20260816c"></script>
+<script src="js/game.js?v=20260816c"></script>
+<script src="js/render.js?v=20260816c"></script>
+<script src="js/ui.js?v=20260816c"></script>
+</body>
+</html>
