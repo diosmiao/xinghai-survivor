@@ -192,7 +192,7 @@ const AudioSys = {
     osc.type = o.type || 'sine';
     osc.frequency.setValueAtTime(o.freq, t0);
     if (o.end && o.end !== o.freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.end), t0 + o.dur);
-    const vol = (o.vol || 0.1) * (ch === 'music' ? this.musicVol : this.sfxVol);
+    const vol = (o.vol || 0.1) * (ch === 'music' ? this.musicVol * 2 : this.sfxVol);
     gain.gain.setValueAtTime(0.0001, t0);
     gain.gain.exponentialRampToValueAtTime(vol, t0 + (o.attack || 0.004));
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
@@ -214,7 +214,7 @@ const AudioSys = {
     filter.type = o.type || 'lowpass';
     filter.frequency.value = o.freq || 1200;
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime((o.vol || 0.1) * (ch === 'music' ? this.musicVol : this.sfxVol), t0);
+    gain.gain.setValueAtTime((o.vol || 0.1) * (ch === 'music' ? this.musicVol * 2 : this.sfxVol), t0);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
     src.connect(filter); filter.connect(gain); gain.connect(this.master);
     src.start(t0);
