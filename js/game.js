@@ -3,6 +3,7 @@ const SLOTS_KEY = 'ns-saves-v1';
 const MAX_LEVEL = 100;
 const COIN_MULT = 0.35;
 const BOSS_TIMES = [180, 360, 540, 720, 840];
+const METEOR_TIMES = [300, 600, 840];
 
 for (const id in WEAPONS) {
   const w = WEAPONS[id];
@@ -645,6 +646,8 @@ G.newRun = function (charId, mode, levelId) {
   G.bossIndex = 0;
   G.deathNext = 900;
   G.milestone = 300;
+  G.meteorNext = 300;
+  G.meteorRain = null;
   G.slowmo = 0;
   G.flash = 0;
   G.toastQ = [];
@@ -769,6 +772,8 @@ G.restoreRun = function (snap) {
   G.bossIndex = snap.bossIndex || 0;
   G.deathNext = snap.deathNext || 900;
   G.milestone = snap.milestone || 300;
+  G.meteorNext = METEOR_TIMES.find(t => t > (snap.elapsed || 0)) || null;
+  G.meteorRain = null;
   G.slowmo = 0;
   G.flash = 0;
   G.toastQ = [];
@@ -2137,15 +2142,16 @@ G.damageEnemy = function (e, dmg, opts) {
     const pa = rand(0, TAU);
     addParticle({ type: 'spark', x: e.x, y: e.y, color: e.color, vx: Math.cos(pa) * rand(40, 160), vy: Math.sin(pa) * rand(40, 160), life: rand(0.12, 0.3), size: rand(1.5, 3.5) });
   }
-  if (e.hp <= 0) G.killEnemy(e);
+  if (e.hp <= 0) G.killEnemy(e, opts.env);
 };
 
-G.killEnemy = function (e) {
+G.killEnemy = function (e, env) {
   if (e.dead) return;
+  const isEnv = !!env;
   e.dead = true;
   G.enemyById.delete(e.id);
   e.impaledBy = null;
-  if (G.weapons.includes('weapon_stormgrid') && !e.noRipple && !e.death && G._stormRippleBudget > 0) {
+  if (!isEnv && G.weapons.includes('weapon_stormgrid') && !e.noRipple && !e.death && G._stormRippleBudget > 0) {
     G._stormRippleBudget--;
     G.stormRipple(e.x, e.y, EVO_WEAPONS.weapon_stormgrid.stats);
   }
@@ -2153,47 +2159,49 @@ G.killEnemy = function (e) {
     toast('虚空死神消散', '你成功击退了它');
     AudioSys.sfx('evolve');
   }
-  G.kills++;
-  G.combo++;
-  G.comboT = 3;
-  const st = G.stats || {};
-  const typeName = e.typeDef && e.typeDef.name ? e.typeDef.name : '未知';
-  st.killsByType[typeName] = (st.killsByType[typeName] || 0) + 1;
-  if (e.elite) st.elites++;
-  if (e.boss) st.bosses++;
-  st.maxCombo = Math.max(st.maxCombo || 0, G.combo);
-  const comboMul = Math.min(2.5, 1 + G.combo * 0.012);
-  const luckMul = 1 + (0.08 + G.save.meta.meta_luck * 0.05);
-  let coin = (((e.typeDef.score || 10) * 0.008 * luckMul * comboMul) + (e.elite ? 3 : 0) + (e.boss ? 25 : 0)) * G.levelMods().gold * COIN_MULT;
-  G.coins += coin;
-  G.runCoins += coin;
-  if ((G.save.meta.meta_leech || 0) > 0 && chance(0.02 + G.save.meta.meta_leech * 0.01)) {
-    G.player.hp = Math.min(G.player.maxHp, G.player.hp + 1);
-  }
-  if ((G.passiveLv.passive_salvage || 0) > 0) {
-    const lv = G.passiveLv.passive_salvage;
-    if (chance(0.01 + (lv - 1) * 0.01)) {
+  if (!isEnv) {
+    G.kills++;
+    G.combo++;
+    G.comboT = 3;
+    const st = G.stats || {};
+    const typeName = e.typeDef && e.typeDef.name ? e.typeDef.name : '未知';
+    st.killsByType[typeName] = (st.killsByType[typeName] || 0) + 1;
+    if (e.elite) st.elites++;
+    if (e.boss) st.bosses++;
+    st.maxCombo = Math.max(st.maxCombo || 0, G.combo);
+    const comboMul = Math.min(2.5, 1 + G.combo * 0.012);
+    const luckMul = 1 + (0.08 + G.save.meta.meta_luck * 0.05);
+    let coin = (((e.typeDef.score || 10) * 0.008 * luckMul * comboMul) + (e.elite ? 3 : 0) + (e.boss ? 25 : 0)) * G.levelMods().gold * COIN_MULT;
+    G.coins += coin;
+    G.runCoins += coin;
+    if ((G.save.meta.meta_leech || 0) > 0 && chance(0.02 + G.save.meta.meta_leech * 0.01)) {
       G.player.hp = Math.min(G.player.maxHp, G.player.hp + 1);
     }
-  }
-  if ((G.passiveLv.passive_burst || 0) > 0) {
-    G.ringDamage(e.x, e.y, 70, 12 + (G.passiveLv.passive_burst || 0) * 5, { kx: e.x, ky: e.y, kb: 30, silent: true, noFloat: true, wid: 'passive_burst' });
-    G.effects.push({ type: 'ring', x: e.x, y: e.y, color: '#fb923c', t: 0.25, max: 0.25, r0: 6, r1: 70, width: 4 });
-  }
-  if (!e.noSplit && !e.death && (G.weapons.includes('weapon_tox') || G.weapons.includes('weapon_nebula'))) {
-    for (const ef of G.effects) {
-      if (ef.type === 'field' && ef.kind === 'weapon_tox' && (G.weapons.includes('weapon_nebula') || !ef.spread) &&
-        dist2(ef.x, ef.y, e.x, e.y) < (ef.r + 40) * (ef.r + 40)) {
-        if (G.mistFields < 60) {
-          G.effects.push({
-            type: 'field', kind: 'weapon_tox', x: e.x, y: e.y,
-            r: Math.min(120, ef.r * 0.45), pull: 0, t: 0.9, max: 0.9,
-            dps: Math.max(4, ef.dps * 0.5), tickT: 0.35,
-            poison: ef.poison * 0.6, slow: 1, spread: true, creep: 1, wid: 'weapon_nebula'
-          });
-          G.mistFields++;
+    if ((G.passiveLv.passive_salvage || 0) > 0) {
+      const lv = G.passiveLv.passive_salvage;
+      if (chance(0.01 + (lv - 1) * 0.01)) {
+        G.player.hp = Math.min(G.player.maxHp, G.player.hp + 1);
+      }
+    }
+    if ((G.passiveLv.passive_burst || 0) > 0) {
+      G.ringDamage(e.x, e.y, 70, 12 + (G.passiveLv.passive_burst || 0) * 5, { kx: e.x, ky: e.y, kb: 30, silent: true, noFloat: true, wid: 'passive_burst' });
+      G.effects.push({ type: 'ring', x: e.x, y: e.y, color: '#fb923c', t: 0.25, max: 0.25, r0: 6, r1: 70, width: 4 });
+    }
+    if (!e.noSplit && !e.death && (G.weapons.includes('weapon_tox') || G.weapons.includes('weapon_nebula'))) {
+      for (const ef of G.effects) {
+        if (ef.type === 'field' && ef.kind === 'weapon_tox' && (G.weapons.includes('weapon_nebula') || !ef.spread) &&
+          dist2(ef.x, ef.y, e.x, e.y) < (ef.r + 40) * (ef.r + 40)) {
+          if (G.mistFields < 60) {
+            G.effects.push({
+              type: 'field', kind: 'weapon_tox', x: e.x, y: e.y,
+              r: Math.min(120, ef.r * 0.45), pull: 0, t: 0.9, max: 0.9,
+              dps: Math.max(4, ef.dps * 0.5), tickT: 0.35,
+              poison: ef.poison * 0.6, slow: 1, spread: true, creep: 1, wid: 'weapon_nebula'
+            });
+            G.mistFields++;
+          }
+          break;
         }
-        break;
       }
     }
   }
@@ -2205,7 +2213,7 @@ G.killEnemy = function (e) {
     const a = rand(0, TAU), s = rand(60, 260) * scale;
     addParticle({ type: 'ice', x: e.x, y: e.y, color: pick([e.color, '#ffffff']), vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: rand(0.3, 0.65), size: rand(3, 6) * scale, grav: 420, vr: rand(-6, 6) });
   }
-  if (!e.boss && !e.elite) AudioSys.sfx('kill');
+  if (!isEnv && !e.boss && !e.elite) AudioSys.sfx('kill');
   if (e.elite || e.boss) {
     AudioSys.sfx('evolve');
     addShake(e.boss ? 18 : 8);
@@ -2226,7 +2234,7 @@ G.killEnemy = function (e) {
   if (e.elite) {
     if (chance(G.elapsed >= 780 ? 0.35 : 0.2)) {
       G.spawnChest(e.x + rand(-30, 30), e.y + rand(-30, 30));
-    } else {
+    } else if (!isEnv) {
       const bonus = 20 * G.levelMods().gold * COIN_MULT;
       G.coins += bonus;
       G.runCoins += bonus;
@@ -2270,7 +2278,7 @@ G.killEnemy = function (e) {
 
 G.explodeAt = function (x, y, radius, dmg, opts) {
   const rr = radius * G.getGiant();
-  G.ringDamage(x, y, rr, dmg, { kx: x, ky: y, kb: 90, wid: opts.wid });
+  G.ringDamage(x, y, rr, dmg, { kx: x, ky: y, kb: 90, wid: opts.wid, env: opts.env });
   G.effects.push({ type: 'ring', x, y, color: '#ff9a76', t: 0.32, max: 0.32, r0: 10, r1: rr, width: 3 });
   const embers = Math.floor(9 * fxDensity());
   if (embers > 0) {
@@ -3456,7 +3464,9 @@ G.updateEffects = function (dt) {
     if (ef.type === 'meteor') {
       if (ef.t <= 0) {
         G.effects.splice(i, 1);
-        G.explodeAt(ef.x, ef.y, ef.radius, ef.dmg, {});
+        G.explodeAt(ef.x, ef.y, ef.radius, ef.dmg, { env: true });
+        const pd = dist(G.player.x, G.player.y, ef.x, ef.y);
+        if (pd < ef.radius + G.player.r) G.damagePlayer(ef.dmg, { hitCd: 0.5 });
         addShake(7);
         G.flash = Math.max(G.flash, 0.07);
         G.flashColor = '#fcd34d';
@@ -3511,6 +3521,32 @@ G.updateSpawning = function (dt) {
   if (G.elapsed >= G.milestone) {
     G.milestone += 300;
     toast(`第 ${Math.floor(G.elapsed / 60)} 分钟`, '深空更加凶险了');
+  }
+  // 陨石雨事件：第 5 / 10 / 14 分钟各一波
+  if (G.meteorNext !== null && G.elapsed >= G.meteorNext) {
+    G.meteorNext = METEOR_TIMES.find(t => t > G.elapsed) || null;
+    G.meteorRain = { wave: 0, t: 0.7, perWave: 7, waves: 3 };
+    toast('陨石雨来袭', '注意落点，走位躲避');
+    AudioSys.sfx('evolve');
+  }
+  if (G.meteorRain) {
+    G.meteorRain.t -= dt;
+    if (G.meteorRain.t <= 0) {
+      const mr = G.meteorRain;
+      const n = mr.perWave + mr.wave * 2;
+      for (let i = 0; i < n && G.effects.length < 130; i++) {
+        const a = rand(0, TAU);
+        const rr = rand(150, 480);
+        G.effects.push({
+          type: 'warn', kind: 'meteor',
+          x: G.player.x + Math.cos(a) * rr, y: G.player.y + Math.sin(a) * rr,
+          r: 60, t: 1.0, max: 1.0, dmg: 13, radius: 60, wid: 'event_meteor'
+        });
+      }
+      mr.wave++;
+      if (mr.wave >= mr.waves) G.meteorRain = null;
+      else mr.t = 1.2;
+    }
   }
 };
 
