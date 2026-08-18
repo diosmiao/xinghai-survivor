@@ -1820,9 +1820,8 @@ function refreshContinueBtn() {
   if (!b) return;
   const run = G.save && G.save.run;
   if (run && run.charId && run.player && Array.isArray(run.weapons)) {
-    const lv = LEVELS.find(l => l.id === run.levelId);
     b.classList.remove('hidden');
-    b.textContent = `继续游戏 · ${lv ? lv.name : ''} ${fmtTime(run.time || 0)}`;
+    b.textContent = '继续游戏';
   } else {
     b.classList.add('hidden');
   }
