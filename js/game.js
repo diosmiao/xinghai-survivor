@@ -3547,7 +3547,7 @@ G.updateSpawning = function (dt) {
           G.effects.push({
             type: 'warn', kind: 'meteor',
             x: G.player.x + Math.cos(a) * rr, y: G.player.y + Math.sin(a) * rr,
-            r: 60, t: 1.0, max: 1.0, dmg: 13, radius: 60, wid: 'event_meteor'
+            r: 60, t: 1.0, max: 1.0, dmg: 50 + Math.random() * 50, radius: 60, wid: 'event_meteor'
           });
         }
       }

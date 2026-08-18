@@ -3636,14 +3636,14 @@ function drawEffectsAir(t) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.35;
       ctx.drawImage(glowSprite('#fb923c', 64), ef.x - rr * 1.6, y - rr * 1.6, rr * 3.2, rr * 3.2);
-      const trail = ctx.createLinearGradient(ef.x, y + rr, ef.x + 26, y + rr + 150);
+      const trail = ctx.createLinearGradient(ef.x, y - rr, ef.x - 12, y - rr - 160);
       trail.addColorStop(0, 'rgba(252,211,77,0.5)');
       trail.addColorStop(1, 'rgba(252,211,77,0)');
       ctx.strokeStyle = trail;
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(ef.x, y + rr);
-      ctx.lineTo(ef.x + 26, y + rr + 150);
+      ctx.moveTo(ef.x, y - rr);
+      ctx.lineTo(ef.x - 12, y - rr - 160);
       ctx.stroke();
       ctx.restore();
       // 岩石本体（场景障碍物同款：不规则六边形 + 描边 + 亮点）
