@@ -3467,6 +3467,9 @@ G.updateEffects = function (dt) {
         G.explodeAt(ef.x, ef.y, ef.radius, ef.dmg, { env: true });
         const pd = dist(G.player.x, G.player.y, ef.x, ef.y);
         if (pd < ef.radius + G.player.r) G.damagePlayer(ef.dmg, { hitCd: 0.5 });
+        if (G.effects.length < 160) {
+          G.effects.push({ type: 'meteorRock', x: ef.x, y: ef.y, r: 26 + Math.random() * 10, t: 12, max: 12, rseed: ef.x + ef.y * 1.7 });
+        }
         addShake(7);
         G.flash = Math.max(G.flash, 0.07);
         G.flashColor = '#fcd34d';
@@ -3525,27 +3528,29 @@ G.updateSpawning = function (dt) {
   // 陨石雨事件：第 5 / 10 / 14 分钟各一波
   if (G.meteorNext !== null && G.elapsed >= G.meteorNext) {
     G.meteorNext = METEOR_TIMES.find(t => t > G.elapsed) || null;
-    G.meteorRain = { wave: 0, t: 0.7, perWave: 7, waves: 3 };
+    G.meteorRain = { t: 30, next: 0.8 };
     toast('陨石雨来袭', '注意落点，走位躲避');
     AudioSys.sfx('evolve');
   }
   if (G.meteorRain) {
     G.meteorRain.t -= dt;
     if (G.meteorRain.t <= 0) {
-      const mr = G.meteorRain;
-      const n = mr.perWave + mr.wave * 2;
-      for (let i = 0; i < n && G.effects.length < 130; i++) {
-        const a = rand(0, TAU);
-        const rr = rand(150, 480);
-        G.effects.push({
-          type: 'warn', kind: 'meteor',
-          x: G.player.x + Math.cos(a) * rr, y: G.player.y + Math.sin(a) * rr,
-          r: 60, t: 1.0, max: 1.0, dmg: 13, radius: 60, wid: 'event_meteor'
-        });
+      G.meteorRain = null;
+    } else {
+      G.meteorRain.next -= dt;
+      if (G.meteorRain.next <= 0) {
+        G.meteorRain.next = 0.95;
+        const n = 3 + (Math.random() > 0.5 ? 1 : 0);
+        for (let i = 0; i < n && G.effects.length < 140; i++) {
+          const a = rand(0, TAU);
+          const rr = rand(150, 480);
+          G.effects.push({
+            type: 'warn', kind: 'meteor',
+            x: G.player.x + Math.cos(a) * rr, y: G.player.y + Math.sin(a) * rr,
+            r: 60, t: 1.0, max: 1.0, dmg: 13, radius: 60, wid: 'event_meteor'
+          });
+        }
       }
-      mr.wave++;
-      if (mr.wave >= mr.waves) G.meteorRain = null;
-      else mr.t = 1.2;
     }
   }
 };
