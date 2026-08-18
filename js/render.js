@@ -977,7 +977,9 @@ function drawEffectsGround(t) {
         ctx.fill();
         ctx.globalAlpha = 1;
       } else {
-        ctx.strokeStyle = `rgba(252,211,77,${0.35 + prog * 0.45})`;
+        const warnCol = ef.kind === 'meteor' ? '#ff4d6d' : '#fcd34d';
+        const warnA = ef.kind === 'meteor' ? '255,77,109' : '252,211,77';
+        ctx.strokeStyle = `rgba(${warnA},${0.35 + prog * 0.45})`;
         ctx.lineWidth = 3;
         ctx.setLineDash([12, 8]);
         ctx.lineDashOffset = -t * 60;
@@ -986,8 +988,8 @@ function drawEffectsGround(t) {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 0.5 + prog * 0.3;
-        ctx.drawImage(glowSprite('#fcd34d', 128), ef.x - ef.r, ef.y - ef.r, ef.r * 2, ef.r * 2);
-        ctx.strokeStyle = `rgba(252,211,77,${0.3 + prog * 0.4})`;
+        ctx.drawImage(glowSprite(warnCol, 128), ef.x - ef.r, ef.y - ef.r, ef.r * 2, ef.r * 2);
+        ctx.strokeStyle = `rgba(${warnA},${0.3 + prog * 0.4})`;
         ctx.lineWidth = 2;
         for (let k = 0; k < 8; k++) {
           const ra = t * 1.6 + k * Math.PI / 4;
@@ -3631,20 +3633,29 @@ function drawEffectsAir(t) {
       const y = ef.y - (ef.t / ef.max) * 520;
       const ac = G.levelTheme === 'volcano' ? '#fb923c' : G.levelTheme === 'ice' ? '#7dd3fc' : G.levelTheme === 'corrupt' ? '#a855f7' : G.levelTheme === 'sanctum' ? '#fde68a' : '#37e0ff';
       const rr = 22 + prog * 10;
-      // 短尾焰（提示下落方向）
+      // 飞船尾焰同款：锥形渐变火焰 + 粒子（黄色，朝下落反方向）
+      const fl = 30 + Math.sin(t * 19 + ef.x * 0.01) * 6 + Math.sin(t * 43 + ef.y * 0.01) * 4;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.35;
-      ctx.drawImage(glowSprite('#fb923c', 64), ef.x - rr * 1.6, y - rr * 1.6, rr * 3.2, rr * 3.2);
-      const trail = ctx.createLinearGradient(ef.x, y - rr, ef.x - 12, y - rr - 160);
-      trail.addColorStop(0, 'rgba(252,211,77,0.5)');
-      trail.addColorStop(1, 'rgba(252,211,77,0)');
-      ctx.strokeStyle = trail;
-      ctx.lineWidth = 5;
+      const fg = ctx.createLinearGradient(ef.x, y - rr * 0.7, ef.x, y - rr * 0.7 - fl - 26);
+      fg.addColorStop(0, 'rgba(252,211,77,0.95)');
+      fg.addColorStop(0.45, 'rgba(251,146,60,0.5)');
+      fg.addColorStop(1, 'rgba(251,146,60,0)');
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.moveTo(ef.x, y - rr);
-      ctx.lineTo(ef.x - 12, y - rr - 160);
-      ctx.stroke();
+      ctx.moveTo(ef.x - rr * 0.62, y - rr * 0.72);
+      ctx.lineTo(ef.x, y - rr * 0.7 - fl - 26);
+      ctx.lineTo(ef.x + rr * 0.62, y - rr * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      for (let i = 0; i < 6; i++) {
+        const tt = 0.18 + i * 0.13;
+        const fade = Math.max(0, 1 - tt);
+        const px = ef.x + Math.sin(t * 9 - i * 1.1) * 5 * tt;
+        const py = y - rr * 0.72 - (fl + 26) * tt;
+        ctx.globalAlpha = fade * 0.55;
+        ctx.drawImage(glowSprite('#fcd34d', 32), px - 7, py - 7, 14, 14);
+      }
       ctx.restore();
       // 岩石本体（场景障碍物同款：不规则六边形 + 描边 + 亮点）
       ctx.save();
