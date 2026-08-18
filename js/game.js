@@ -3470,7 +3470,8 @@ G.updateEffects = function (dt) {
         if (G.effects.length < 160) {
           G.effects.push({ type: 'meteorRock', x: ef.x, y: ef.y, r: 26 + Math.random() * 10, t: 12, max: 12, rseed: ef.x + ef.y * 1.7 });
         }
-        addShake(7);
+        // 打击感：越近震得越强
+        G.cam.shake = Math.max(G.cam.shake || 0, pd < ef.radius + G.player.r ? 18 : 11);
         G.flash = Math.max(G.flash, 0.07);
         G.flashColor = '#fcd34d';
       }
@@ -3713,9 +3714,15 @@ G.updateCamera = function (dt) {
   const k = Math.min(1, dt * 6);
   G.cam.x = lerp(G.cam.x, p.x, k);
   G.cam.y = lerp(G.cam.y, p.y, k);
-  G.cam.shake = 0;
-  G.cam.sx = 0;
-  G.cam.sy = 0;
+  if (G.cam.shake > 0.01) {
+    G.cam.shake = Math.max(0, G.cam.shake - dt * 32);
+    G.cam.sx = (Math.random() * 2 - 1) * G.cam.shake;
+    G.cam.sy = (Math.random() * 2 - 1) * G.cam.shake;
+  } else {
+    G.cam.shake = 0;
+    G.cam.sx = 0;
+    G.cam.sy = 0;
+  }
 };
 
 G.damagePlayer = function (dmg, opts) {
