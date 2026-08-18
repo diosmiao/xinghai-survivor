@@ -2256,6 +2256,8 @@ G.killEnemy = function (e, env) {
       const a = rand(0, TAU), s = rand(60, 260);
       addParticle({ type: 'ember', x: e.x, y: e.y, color: pick(['#fbbf24', '#fb923c', bossCol]), vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: rand(0.3, 0.8), size: rand(2, 5) });
     }
+    // BOSS 爆炸震屏（比陨石更强烈）
+    G.cam.shake = Math.max(G.cam.shake || 0, 24);
     const lv = LEVELS.find(l => l.id === G.levelId);
     const bossName = lv && BOSS_DEFS[lv.boss] ? BOSS_DEFS[lv.boss].name : 'Boss';
     toast(`击败 ${bossName}`, '奖励已在货舱中等待');
