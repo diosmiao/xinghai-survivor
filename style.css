@@ -620,7 +620,7 @@ body.lowq .wslot { box-shadow: none; }
   display: flex;
   flex-direction: column;
   border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
+  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 10px stretch;
   background: var(--panel);
   padding: 10px 10px;
   cursor: pointer;
@@ -675,7 +675,7 @@ body.lowq .wslot { box-shadow: none; }
   flex: 0 1 270px;
   max-width: 300px;
   border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
+  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 10px stretch;
   padding: 10px;
   cursor: pointer;
   background: var(--panel);
@@ -876,7 +876,7 @@ body.lowq .wslot { box-shadow: none; }
   align-items: center;
   background: rgba(255,255,255,0.05);
   border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
+  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 10px stretch;
   padding: 12px;
   text-align: left;
 }
