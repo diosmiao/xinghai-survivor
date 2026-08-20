@@ -73,6 +73,9 @@ function initRenderer() {
     { x: 0.2, y: 0.85, r: 150, color: '#9d174d' },
     { x: 0.5, y: 0.48, r: 210, color: '#312e81' }
   ];
+  if (typeof Image !== 'undefined') {
+    for (const n of new Set([...Object.values(CHAR_SHIP), ...Object.values(ENEMY_SPRITE), ...Object.values(BOSS_SPRITE)])) getShipSprite(n);
+  }
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
 }
@@ -1943,7 +1946,7 @@ function drawEnemyShape(e, t, c) {
   const r = e.r;
   const col = e.color || '#c084fc';
   // BOSS：使用 extension 大船贴图（机头朝上，转到朝右，颜色按 BOSS_DEFS 染色）
-  if (e.boss && e.bossKind && BOSS_SPRITE[e.bossKind] && typeof Image !== 'undefined') {
+  if (e.bossKind && BOSS_SPRITE[e.bossKind] && typeof Image !== 'undefined') {
     const tspr = getTintedShip(BOSS_SPRITE[e.bossKind], col);
     if (tspr) {
       const asp = tspr.width / tspr.height;

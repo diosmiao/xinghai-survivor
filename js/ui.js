@@ -1898,6 +1898,19 @@ function enemyIconCanvas(typeId, size = 96) {
   const span = Math.max(20, (t.radius || 12)) * 2.6;
   g.scale(size * 0.8 / span, size * 0.8 / span);
   const mock = { typeId, color: t.color, r: t.radius || 12, x: 0, y: 0, vx: 0, vy: 0, primed: false, primeT: 0.85, hitT: 0, dead: false };
+  const sprName = ENEMY_SPRITE[typeId];
+  if (sprName && typeof Image !== 'undefined') {
+    const tspr = getTintedShip(sprName, t.color);
+    if (tspr) {
+      const asp = tspr.width / tspr.height;
+      const h = mock.r * 2.8, w = h * asp;
+      g.save();
+      g.rotate(Math.PI / 2);
+      g.drawImage(tspr, -w / 2, -h / 2, w, h);
+      g.restore();
+      return c;
+    }
+  }
   drawEnemyShape(mock, 0, g);
   return c;
 }
