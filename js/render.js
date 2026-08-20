@@ -74,7 +74,7 @@ function initRenderer() {
     { x: 0.5, y: 0.48, r: 210, color: '#312e81' }
   ];
   if (typeof Image !== 'undefined') {
-    for (const n of new Set([...Object.values(CHAR_SHIP), ...Object.values(ENEMY_SPRITE), ...Object.values(BOSS_SPRITE)])) getShipSprite(n);
+    for (const n of new Set([...Object.values(CHAR_SHIP), ...Object.values(ENEMY_SPRITE), ...Object.values(BOSS_SPRITE), ...METEOR_BIG, 'meteorGrey_med1', 'meteorGrey_small1'])) getShipSprite(n);
   }
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
@@ -868,6 +868,16 @@ function drawObstacles(t) {
       ctx.restore();
       continue;
     }
+    // 普通岩石障碍：Kenney 随机大陨石（未加载时回退六边形岩石）
+    const rkName = METEOR_BIG[Math.floor(seeded(ob.x * 0.37 + ob.y * 0.53) * METEOR_BIG.length) % METEOR_BIG.length];
+    const rkSpr = typeof Image !== 'undefined' ? getShipSprite(rkName) : null;
+    if (rkSpr && rkSpr.complete && rkSpr.naturalWidth > 0) {
+      const w = ob.r * 2.3, h = w * rkSpr.naturalHeight / rkSpr.naturalWidth;
+      ctx.rotate(t * 0.08 + ob.x * 0.015);
+      ctx.drawImage(rkSpr, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      continue;
+    }
     ctx.rotate(t * 0.1 + ob.x * 0.02);
     ctx.fillStyle = dark;
     ctx.beginPath();
@@ -929,27 +939,39 @@ function drawEffectsGround(t) {
       const fade = Math.min(1, ef.t / 1.2);
       const ac = G.levelTheme === 'volcano' ? '#fb923c' : G.levelTheme === 'ice' ? '#7dd3fc' : G.levelTheme === 'corrupt' ? '#a855f7' : G.levelTheme === 'sanctum' ? '#fde68a' : '#37e0ff';
       ctx.globalAlpha = fade * 0.95;
-      ctx.save();
-      ctx.translate(ef.x, ef.y);
-      ctx.rotate(t * 0.12 + ef.x * 0.02);
-      ctx.fillStyle = '#0b1020';
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = k * TAU / 6;
-        const rk = ef.r * (0.75 + seeded(ef.rseed + k) * 0.28);
-        if (k === 0) ctx.moveTo(Math.cos(a) * rk, Math.sin(a) * rk);
-        else ctx.lineTo(Math.cos(a) * rk, Math.sin(a) * rk);
+      // 落地陨石：Kenney 随机大陨石（未加载时回退六边形岩石）
+      const rkName = METEOR_BIG[Math.floor(seeded(ef.rseed) * METEOR_BIG.length) % METEOR_BIG.length];
+      const rkSpr = typeof Image !== 'undefined' ? getShipSprite(rkName) : null;
+      if (rkSpr && rkSpr.complete && rkSpr.naturalWidth > 0) {
+        const w = ef.r * 2.2, h = w * rkSpr.naturalHeight / rkSpr.naturalWidth;
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(t * 0.12 + ef.x * 0.02);
+        ctx.drawImage(rkSpr, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(t * 0.12 + ef.x * 0.02);
+        ctx.fillStyle = '#0b1020';
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = k * TAU / 6;
+          const rk = ef.r * (0.75 + seeded(ef.rseed + k) * 0.28);
+          if (k === 0) ctx.moveTo(Math.cos(a) * rk, Math.sin(a) * rk);
+          else ctx.lineTo(Math.cos(a) * rk, Math.sin(a) * rk);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = hexA(ac, 0.45);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = hexA(ac, 0.8);
+        ctx.beginPath();
+        ctx.arc(ef.r * 0.2, -ef.r * 0.2, 2.5, 0, TAU);
+        ctx.fill();
+        ctx.restore();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = hexA(ac, 0.45);
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = hexA(ac, 0.8);
-      ctx.beginPath();
-      ctx.arc(ef.r * 0.2, -ef.r * 0.2, 2.5, 0, TAU);
-      ctx.fill();
-      ctx.restore();
       ctx.globalAlpha = 1;
       continue;
     }
@@ -2571,6 +2593,8 @@ const BOSS_SPRITE = {
   boss_nesteye: 'spaceShips_007',
   boss_archon: 'spaceShips_009'
 };
+// 陨石贴图：落地随机款
+const METEOR_BIG = ['meteorGrey_big1', 'meteorGrey_big2', 'meteorGrey_big3', 'meteorBrown_big1'];
 const shipSpriteCache = {};
 const shipTintCache = {};
 function getShipSprite(name) {
@@ -3765,28 +3789,34 @@ function drawEffectsAir(t) {
         ctx.drawImage(glowSprite('#fcd34d', 32), px - 7, py - 7, 14, 14);
       }
       ctx.restore();
-      // 岩石本体（场景障碍物同款：不规则六边形 + 描边 + 亮点）
-      ctx.save();
-      ctx.translate(ef.x, y);
-      ctx.rotate(t * 3 + ef.x * 0.02);
-      ctx.fillStyle = '#0b1020';
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = k * TAU / 6;
-        const rk = rr * (0.78 + seeded(ef.x + ef.y + k) * 0.28);
-        if (k === 0) ctx.moveTo(Math.cos(a) * rk, Math.sin(a) * rk);
-        else ctx.lineTo(Math.cos(a) * rk, Math.sin(a) * rk);
+      // 陨石本体：Kenney 中号灰陨石（未加载时回退六边形岩石）
+      const mSpr = typeof Image !== 'undefined' ? getShipSprite('meteorGrey_med1') : null;
+      if (mSpr && mSpr.complete && mSpr.naturalWidth > 0) {
+        const w = rr * 2.1, h = w * mSpr.naturalHeight / mSpr.naturalWidth;
+        ctx.drawImage(mSpr, ef.x - w / 2, y - h / 2, w, h);
+      } else {
+        ctx.save();
+        ctx.translate(ef.x, y);
+        ctx.rotate(t * 3 + ef.x * 0.02);
+        ctx.fillStyle = '#0b1020';
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = k * TAU / 6;
+          const rk = rr * (0.78 + seeded(ef.x + ef.y + k) * 0.28);
+          if (k === 0) ctx.moveTo(Math.cos(a) * rk, Math.sin(a) * rk);
+          else ctx.lineTo(Math.cos(a) * rk, Math.sin(a) * rk);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = hexA(ac, 0.75);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = hexA('#ffffff', 0.9);
+        ctx.beginPath();
+        ctx.arc(rr * 0.2, -rr * 0.2, 2.5, 0, TAU);
+        ctx.fill();
+        ctx.restore();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = hexA(ac, 0.75);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = hexA('#ffffff', 0.9);
-      ctx.beginPath();
-      ctx.arc(rr * 0.2, -rr * 0.2, 2.5, 0, TAU);
-      ctx.fill();
-      ctx.restore();
       ctx.globalAlpha = 1;
     }
   }
