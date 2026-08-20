@@ -525,8 +525,8 @@ body.lowq .wslot { box-shadow: none; }
 .panel-center {
   width: min(520px, 92vw);
   background: var(--panel);
-  border: 12px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 12px stretch;
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
   padding: 26px 24px;
   text-align: center;
   backdrop-filter: blur(14px);
@@ -619,8 +619,8 @@ body.lowq .wslot { box-shadow: none; }
 .char-card {
   display: flex;
   flex-direction: column;
-  border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 10px stretch;
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   background: var(--panel);
   padding: 10px 10px;
   cursor: pointer;
@@ -674,8 +674,8 @@ body.lowq .wslot { box-shadow: none; }
 .level-card {
   flex: 0 1 270px;
   max-width: 300px;
-  border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 10px stretch;
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   padding: 10px;
   cursor: pointer;
   background: var(--panel);
@@ -737,8 +737,8 @@ body.lowq .wslot { box-shadow: none; }
 .confirm-btn { min-width: 170px; }
 
 .up-card {
-  border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-024-cyan.png') 12 / 10px stretch;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(16,22,44,0.96), rgba(7,10,22,0.96));
   padding: 18px 16px 16px;
   cursor: pointer;
@@ -875,8 +875,8 @@ body.lowq .wslot { box-shadow: none; }
   gap: 10px;
   align-items: center;
   background: rgba(255,255,255,0.05);
-  border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-000-cyan.png') 12 / 10px stretch;
+  border: 1px solid rgba(55,224,255,0.16);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   padding: 12px;
   text-align: left;
 }
@@ -920,8 +920,8 @@ body.lowq .wslot { box-shadow: none; }
 .guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .guide-card {
   background: rgba(6,10,22,0.75);
-  border: 10px solid transparent;
-  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
+  border: 1px solid rgba(55,224,255,0.18);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   padding: 10px 12px;
 }
 .guide-card h4 { font-size: 14px; margin-bottom: 5px; letter-spacing: 0.06em; }
@@ -930,9 +930,6 @@ body.lowq .wslot { box-shadow: none; }
 .guide-card .guide-meta { display: flex; align-items: flex-start; gap: 10px; }
 .guide-card .guide-meta div { flex: 1; min-width: 0; }
 .enemy-card .guide-meta { align-items: center; }
-.guide-card.enemy-card {
-  border-image: url('assets/ui/panel-transparent-border-004-cyan.png') 12 / 10px stretch;
-}
 .enemy-figure {
   width: 82px;
   height: 82px;
