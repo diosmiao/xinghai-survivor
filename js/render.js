@@ -1477,10 +1477,26 @@ function drawEnemies(t) {
     } else if (e.typeId === 'boss' || e.typeId === 'death') {
       drawEnemyShape(e, t, ctx);
     } else {
-      const frame = ((Math.floor(t * 10 + e.x * 0.03) % 2) + 2) % 2;
-      const spr = enemySprite(e.typeId, frame);
-      const size = (e.r / 20) * 384 * (e.typeDef && e.typeDef.ranged && e.theme === 'sanctum' ? 0.7 : 1);
-      ctx.drawImage(spr, -size / 2, -size / 2, size, size);
+      let drew = false;
+      const sprName = ENEMY_SPRITE[e.typeId];
+      if (sprName && typeof Image !== 'undefined') {
+        const tspr = getTintedShip(sprName, e.color);
+        if (tspr) {
+          const asp = tspr.width / tspr.height;
+          const h = e.r * 2.8, w = h * asp;
+          ctx.save();
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(tspr, -w / 2, -h / 2, w, h);
+          ctx.restore();
+          drew = true;
+        }
+      }
+      if (!drew) {
+        const frame = ((Math.floor(t * 10 + e.x * 0.03) % 2) + 2) % 2;
+        const spr = enemySprite(e.typeId, frame);
+        const size = (e.r / 20) * 384 * (e.typeDef && e.typeDef.ranged && e.theme === 'sanctum' ? 0.7 : 1);
+        ctx.drawImage(spr, -size / 2, -size / 2, size, size);
+      }
     }
     ctx.rotate(-faceA);
     ctx.scale(1 / Math.max(0.02, grow * (e.elite ? 1.4 : 1)), 1 / Math.max(0.02, grow * (e.elite ? 1.4 : 1)));
@@ -1926,6 +1942,19 @@ function drawEnemyShape(e, t, c) {
   const ctx = c || R.ctx;
   const r = e.r;
   const col = e.color || '#c084fc';
+  // BOSS：使用 extension 大船贴图（机头朝上，转到朝右，颜色按 BOSS_DEFS 染色）
+  if (e.boss && e.bossKind && BOSS_SPRITE[e.bossKind] && typeof Image !== 'undefined') {
+    const tspr = getTintedShip(BOSS_SPRITE[e.bossKind], col);
+    if (tspr) {
+      const asp = tspr.width / tspr.height;
+      const h = r * 2.7, w = h * asp;
+      ctx.save();
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(tspr, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+  }
   const glow = glowSprite(col, 64);
   if (!R.skipGlow && !(DEV && DEV.lowQuality)) {
     ctx.globalAlpha = 0.5;
@@ -2521,6 +2550,23 @@ const CHAR_SHIP = {
 const CHAR_SHIP_TINT = {
   char_sentinel: '#fda4af',
   char_wraith: '#c4b5fd'
+};
+// 敌人：按机动力/体型映射到 Kenney 5款敌机造型（颜色用各自的角色色染色）
+const ENEMY_SPRITE = {
+  enemy_swarm: 'enemyRed1', enemy_spark: 'enemyRed1', enemy_blaze: 'enemyRed1', enemy_mutant: 'enemyRed1', enemy_acolyte: 'enemyRed1',
+  enemy_phantom: 'enemyRed2', enemy_wisp: 'enemyRed2', enemy_tundra: 'enemyRed2', enemy_arbiter: 'enemyRed2',
+  enemy_hulk: 'enemyRed3', enemy_crystal: 'enemyRed3', enemy_hound: 'enemyRed3', enemy_corruptor: 'enemyRed3', enemy_bone: 'enemyRed3',
+  enemy_ram: 'enemyRed4', enemy_gel: 'enemyRed4', enemy_magma: 'enemyRed4', enemy_spitter: 'enemyRed4',
+  enemy_void: 'enemyRed4', enemy_plague: 'enemyRed4', enemy_frost: 'enemyRed4', enemy_ash: 'enemyRed4', enemy_gilt: 'enemyRed4', enemy_guardian: 'enemyRed4', enemy_angel: 'enemyRed4',
+  enemy_bastion: 'enemyRed5', enemy_golem: 'enemyRed5', enemy_warden: 'enemyRed5', enemy_brute: 'enemyRed5', enemy_horror: 'enemyRed5'
+};
+// BOSS：extension 大船（颜色用 BOSS_DEFS 角色色染色）
+const BOSS_SPRITE = {
+  boss_queen: 'spaceShips_003',
+  boss_forge: 'spaceShips_001',
+  boss_glacier: 'spaceShips_002',
+  boss_nesteye: 'spaceShips_007',
+  boss_archon: 'spaceShips_009'
 };
 const shipSpriteCache = {};
 const shipTintCache = {};
