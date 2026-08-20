@@ -2507,7 +2507,23 @@ function drawCharFigureOld2(ctx, ch, t) {
   ctx.globalAlpha = 1;
 }
 
+const CHAR_SHIP = {
+  char_scout: 'playerShip3_blue',
+  char_sentinel: 'playerShip1_red',
+  char_brood: 'playerShip2_red',
+  char_viper: 'playerShip2_orange',
+  char_bulwark: 'playerShip1_orange',
+  char_blight: 'playerShip3_green',
+  char_glacier: 'playerShip1_blue',
+  char_wraith: 'playerShip2_blue'
+};
+// remastered 素材没有的配色，用画布染色补上
+const CHAR_SHIP_TINT = {
+  char_sentinel: '#fda4af',
+  char_wraith: '#c4b5fd'
+};
 const shipSpriteCache = {};
+const shipTintCache = {};
 function getShipSprite(name) {
   if (!shipSpriteCache[name]) {
     const img = new Image();
@@ -2516,13 +2532,31 @@ function getShipSprite(name) {
   }
   return shipSpriteCache[name];
 }
+function getTintedShip(name, tint) {
+  const key = name + '|' + tint;
+  if (shipTintCache[key]) return shipTintCache[key];
+  const base = getShipSprite(name);
+  if (!base || !base.complete || base.naturalWidth === 0) return null;
+  const c = makeCanvas(base.naturalWidth, base.naturalHeight);
+  const g = c.getContext('2d');
+  g.drawImage(base, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = hexA(tint, 0.55);
+  g.fillRect(0, 0, c.width, c.height);
+  shipTintCache[key] = c;
+  return c;
+}
 
 function drawCharFigure(ctx, ch, t) {
   const c = ch.color;
-  // 星语者：使用 Kenney 素材贴图（机头朝上，转到机头朝右与原有矢量朝向一致）
-  if (ch.id === 'char_scout' && typeof Image !== 'undefined') {
-    const spr = getShipSprite('playerShip3_blue');
-    if (spr && spr.complete && spr.naturalWidth > 0) {
+  // 玩家飞船：使用 Kenney 素材贴图（机头朝上，转到机头朝右与原有矢量朝向一致）
+  if (typeof Image !== 'undefined') {
+    const sprName = CHAR_SHIP[ch.id];
+    if (sprName) {
+      const tint = CHAR_SHIP_TINT[ch.id];
+      const spr = tint ? getTintedShip(sprName, tint) : getShipSprite(sprName);
+      const ok = tint ? spr !== null : (spr && spr.complete && spr.naturalWidth > 0);
+      if (ok) {
       const bob = Math.sin(t * 7) * 0.5;
       const size = 34;
       ctx.save();
@@ -2531,6 +2565,7 @@ function drawCharFigure(ctx, ch, t) {
       ctx.drawImage(spr, -size / 2, -size / 2, size, size);
       ctx.restore();
       return;
+      }
     }
   }
   const bob = Math.sin(t * 7) * 0.5;
