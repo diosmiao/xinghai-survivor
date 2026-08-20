@@ -2507,8 +2507,32 @@ function drawCharFigureOld2(ctx, ch, t) {
   ctx.globalAlpha = 1;
 }
 
+const shipSpriteCache = {};
+function getShipSprite(name) {
+  if (!shipSpriteCache[name]) {
+    const img = new Image();
+    img.src = 'assets/ships/' + name + '.png';
+    shipSpriteCache[name] = img;
+  }
+  return shipSpriteCache[name];
+}
+
 function drawCharFigure(ctx, ch, t) {
   const c = ch.color;
+  // 星语者：使用 Kenney 素材贴图（机头朝上，转到机头朝右与原有矢量朝向一致）
+  if (ch.id === 'char_scout' && typeof Image !== 'undefined') {
+    const spr = getShipSprite('playerShip3_blue');
+    if (spr && spr.complete && spr.naturalWidth > 0) {
+      const bob = Math.sin(t * 7) * 0.5;
+      const size = 34;
+      ctx.save();
+      ctx.translate(0, bob * 0.4);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(spr, -size / 2, -size / 2, size, size);
+      ctx.restore();
+      return;
+    }
+  }
   const bob = Math.sin(t * 7) * 0.5;
   const pulse = 1 + Math.sin(t * 9) * 0.05;
   const variant = ch.id === 'char_wraith' || ch.id === 'char_viper' ? 'interceptor'
