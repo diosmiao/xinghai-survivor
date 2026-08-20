@@ -74,7 +74,7 @@ function initRenderer() {
     { x: 0.5, y: 0.48, r: 210, color: '#312e81' }
   ];
   if (typeof Image !== 'undefined') {
-    for (const n of new Set([...Object.values(CHAR_SHIP), ...Object.values(ENEMY_SPRITE), ...Object.values(BOSS_SPRITE), ...METEOR_BIG, 'meteorGrey_med1', 'meteorGrey_small1'])) getShipSprite(n);
+    for (const n of new Set([...Object.values(CHAR_SHIP), ...Object.values(ENEMY_SPRITE), ...Object.values(BOSS_SPRITE), ...METEOR_BIG_POOL, ...METEOR_MED_POOL, ...METEOR_SMALL_POOL])) getShipSprite(n);
   }
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
@@ -785,6 +785,16 @@ function drawObstacles(t) {
       continue;
     }
     if (ob.type === 'grave') {
+      // 墓碑 → 陨石贴图（按尺寸选大/中/小）
+      const obName = pickMeteor(ob.x * 0.37 + ob.y * 0.53, ob.r);
+      const obSpr = typeof Image !== 'undefined' ? getShipSprite(obName) : null;
+      if (obSpr && obSpr.complete && obSpr.naturalWidth > 0) {
+        const w = ob.r * 2.3, h = w * obSpr.naturalHeight / obSpr.naturalWidth;
+        ctx.rotate(t * 0.08 + ob.x * 0.015);
+        ctx.drawImage(obSpr, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        continue;
+      }
       ctx.fillStyle = dark;
       ctx.beginPath();
       ctx.moveTo(-ob.r, ob.r * 0.5);
@@ -805,6 +815,16 @@ function drawObstacles(t) {
       continue;
     }
     if (ob.type === 'tree') {
+      // 枯树 → 陨石贴图（按尺寸选大/中/小）
+      const obName = pickMeteor(ob.x * 0.37 + ob.y * 0.53, ob.r);
+      const obSpr = typeof Image !== 'undefined' ? getShipSprite(obName) : null;
+      if (obSpr && obSpr.complete && obSpr.naturalWidth > 0) {
+        const w = ob.r * 2.3, h = w * obSpr.naturalHeight / obSpr.naturalWidth;
+        ctx.rotate(t * 0.08 + ob.x * 0.015);
+        ctx.drawImage(obSpr, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        continue;
+      }
       ctx.rotate(t * 0.08 + ob.x * 0.01);
       ctx.fillStyle = dark;
       ctx.beginPath();
@@ -869,7 +889,7 @@ function drawObstacles(t) {
       continue;
     }
     // 普通岩石障碍：Kenney 随机大陨石（未加载时回退六边形岩石）
-    const rkName = METEOR_BIG[Math.floor(seeded(ob.x * 0.37 + ob.y * 0.53) * METEOR_BIG.length) % METEOR_BIG.length];
+    const rkName = pickMeteor(ob.x * 0.37 + ob.y * 0.53, ob.r);
     const rkSpr = typeof Image !== 'undefined' ? getShipSprite(rkName) : null;
     if (rkSpr && rkSpr.complete && rkSpr.naturalWidth > 0) {
       const w = ob.r * 2.3, h = w * rkSpr.naturalHeight / rkSpr.naturalWidth;
@@ -2593,8 +2613,15 @@ const BOSS_SPRITE = {
   boss_nesteye: 'spaceShips_007',
   boss_archon: 'spaceShips_009'
 };
-// 陨石贴图：落地随机款
+// 陨石贴图：落地随机款（大号）
 const METEOR_BIG = ['meteorGrey_big1', 'meteorGrey_big2', 'meteorGrey_big3', 'meteorBrown_big1'];
+const METEOR_BIG_POOL = ['meteorGrey_big1', 'meteorGrey_big2', 'meteorGrey_big3', 'meteorGrey_big4', 'meteorBrown_big1', 'meteorBrown_big2', 'meteorBrown_big3', 'meteorBrown_big4'];
+const METEOR_MED_POOL = ['meteorGrey_med1', 'meteorGrey_med2', 'meteorBrown_med1', 'meteorBrown_med3'];
+const METEOR_SMALL_POOL = ['meteorGrey_small1', 'meteorGrey_small2', 'meteorBrown_small1', 'meteorBrown_small2', 'meteorGrey_tiny1', 'meteorBrown_tiny1'];
+function pickMeteor(seed, r) {
+  const pool = r >= 48 ? METEOR_BIG_POOL : r >= 30 ? METEOR_MED_POOL : METEOR_SMALL_POOL;
+  return pool[Math.floor(seeded(seed) * pool.length) % pool.length];
+}
 const shipSpriteCache = {};
 const shipTintCache = {};
 function getShipSprite(name) {
