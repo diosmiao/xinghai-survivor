@@ -524,15 +524,15 @@ body.lowq .wslot { box-shadow: none; }
 
 .panel-center {
   width: min(520px, 92vw);
-  background: rgba(5,9,22,0.8);
-  border: 16px solid transparent;
-  border-image: url('assets/ui/panel_glass.png') 16 / 16px stretch;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
   padding: 26px 24px;
   text-align: center;
   backdrop-filter: blur(14px);
   max-height: 92vh;
   overflow: auto;
-  box-shadow: 0 0 40px rgba(55,224,255,0.12);
+  box-shadow: 0 0 40px rgba(55,224,255,0.12), inset 0 0 30px rgba(55,224,255,0.04);
 }
 .panel-center h2 { font-size: 26px; margin-bottom: 16px; letter-spacing: 0.12em; text-shadow: 0 0 18px rgba(55,224,255,0.55); }
 .settings-panel { width: min(420px, 92vw); }
