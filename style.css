@@ -619,8 +619,8 @@ body.lowq .wslot { box-shadow: none; }
 .char-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  border: 10px solid transparent;
+  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
   background: var(--panel);
   padding: 10px 10px;
   cursor: pointer;
@@ -674,8 +674,8 @@ body.lowq .wslot { box-shadow: none; }
 .level-card {
   flex: 0 1 270px;
   max-width: 300px;
-  border: 1px solid var(--line);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  border: 10px solid transparent;
+  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
   padding: 10px;
   cursor: pointer;
   background: var(--panel);
@@ -875,8 +875,8 @@ body.lowq .wslot { box-shadow: none; }
   gap: 10px;
   align-items: center;
   background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(55,224,255,0.16);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  border: 10px solid transparent;
+  border-image: url('assets/ui/panel-transparent-border-016-cyan.png') 12 / 10px stretch;
   padding: 12px;
   text-align: left;
 }
