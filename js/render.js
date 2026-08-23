@@ -374,6 +374,9 @@ function renderWorld(t) {
   ctx.translate(vw / 2 - cam.x + cam.sx, vh / 2 - cam.y + cam.sy);
   const z = R.zoom || 1;
   if (z !== 1) ctx.scale(z, z);
+  // 2.5D：纵向倾斜地面（正交俯视 → 斜俯视），越靠下越近
+  const FLOOR = 0.72;
+  ctx.scale(1, FLOOR);
   const x0 = cam.x - vw / 2 / z - 30, y0 = cam.y - vh / 2 / z - 30;
   const x1 = cam.x + vw / 2 / z + 30, y1 = cam.y + vh / 2 / z + 30;
   ctx.fillStyle = themePattern(G.levelTheme || 'night');
