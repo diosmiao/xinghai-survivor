@@ -386,14 +386,14 @@ function renderWorld(t) {
   ctx.fillStyle = tint;
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   drawThemeGround(t, x0, y0, x1, y1);
-  drawObstacles(t);
   drawEffectsGround(t);
+  drawPropShadows(t);
+  drawObstacles(t);
   drawPickups(t);
   drawTurrets(t);
   drawDoves(t);
   drawFeathers(t);
-  drawEnemies(t);
-  drawPlayer(t);
+  drawActorsSorted(t);
   drawOrbitals(t);
   drawProjectiles(t);
   drawEnemyBeams(t);
@@ -1480,28 +1480,67 @@ function drawBossHiRes(e, t) {
   ctx.drawImage(bossBlitCanvas, -drawR, -drawR, drawR * 2, drawR * 2);
 }
 
-function drawEnemies(t) {
+function drawShadowEllipse(ctx, x, y, rx, ry, alpha) {
+  if (DEV && DEV.lowQuality) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,' + alpha + ')';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPropShadows(t) {
   const ctx = R.ctx;
-  const cam = G.cam;
-  const vw = window.innerWidth, vh = window.innerHeight;
+  for (const ob of G.obstacles) {
+    if (ob.hazard || !ob.r) continue;
+    drawShadowEllipse(ctx, ob.x, ob.y + ob.r * 0.8, ob.r * 0.9, ob.r * 0.3, 0.3);
+  }
+  for (const g of G.pickups) drawShadowEllipse(ctx, g.x, g.y + 8, 10, 4, 0.25);
+  for (const tur of G.turrets || []) drawShadowEllipse(ctx, tur.x, tur.y + 12, 14, 5, 0.3);
+}
+
+function drawPlayerItem(t) {
+  const p = G.player;
+  if (!p) return;
+  drawShadowEllipse(R.ctx, p.x, p.y + p.r * 0.8, p.r * 0.95, p.r * 0.32, 0.4);
+  R.ctx.save();
+  R.ctx.translate(0, -p.r * 0.22);
+  drawPlayer(t);
+  R.ctx.restore();
+}
+
+function drawActorsSorted(t) {
+  const list = [];
+  const cam = G.cam, vw = window.innerWidth, vh = window.innerHeight;
   const x0 = cam.x - vw / 2 / (R.zoom || 1) - 90, x1 = cam.x + vw / 2 / (R.zoom || 1) + 90;
   const y0 = cam.y - vh / 2 / (R.zoom || 1) - 90, y1 = cam.y + vh / 2 / (R.zoom || 1) + 90;
-  const dense = G.enemies.length > 400;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.x < x0 - e.r || e.x > x1 + e.r || e.y < y0 - e.r || e.y > y1 + e.r) continue;
-    const grow = e.spawnT > 0 ? 1 - e.spawnT / e.spawnMax : 1;
-    ctx.save();
-    ctx.translate(e.x, e.y);
-    if (grow < 1) {
-      ctx.globalAlpha = Math.max(0.2, grow);
-    }
-    if (!dense && !(DEV && DEV.lowQuality)) {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(0, e.r * 0.8, e.r * 0.95, e.r * 0.32, 0, 0, TAU);
-      ctx.fill();
-    }
+    list.push({ y: e.y, fn: () => drawEnemyItem(e, t) });
+  }
+  if (G.player) list.push({ y: G.player.y, fn: () => drawPlayerItem(t) });
+  list.sort((a, b) => a.y - b.y);
+  for (const u of list) u.fn();
+}
+
+function drawEnemyItem(e, t) {
+  const ctx = R.ctx;
+  const dense = G.enemies.length > 400;
+  if (e.dead) return;
+  const cam = G.cam, vw = window.innerWidth, vh = window.innerHeight;
+  const x0 = cam.x - vw / 2 / (R.zoom || 1) - 90, x1 = cam.x + vw / 2 / (R.zoom || 1) + 90;
+  const y0 = cam.y - vh / 2 / (R.zoom || 1) - 90, y1 = cam.y + vh / 2 / (R.zoom || 1) + 90;
+  if (e.x < x0 - e.r || e.x > x1 + e.r || e.y < y0 - e.r || e.y > y1 + e.r) return;
+  const grow = e.spawnT > 0 ? 1 - e.spawnT / e.spawnMax : 1;
+  // 地面阴影 + 轻微上抬（2.5D）
+  drawShadowEllipse(ctx, e.x, e.y + e.r * 0.8, e.r * 0.95, e.r * 0.32, 0.35);
+  ctx.save();
+  ctx.translate(e.x, e.y - e.r * 0.22);
+  if (grow < 1) {
+    ctx.globalAlpha = Math.max(0.2, grow);
+  }
     if (e.spawnT > 0) {
       const portProg = 1 - e.spawnT / e.spawnMax;
       ctx.globalAlpha = 0.65;
@@ -1603,7 +1642,6 @@ function drawEnemies(t) {
     }
     ctx.restore();
   }
-}
 
 function drawEnemySignature(e, t, ctx) {
   const r = e.r;
