@@ -4,6 +4,12 @@
   font-weight: 900;
   font-display: swap;
 }
+@font-face {
+  font-family: "FusionPixel10";
+  src: url("fonts/FusionPixel10.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
 
 :root {
   --bg: #04050c;
@@ -28,7 +34,8 @@ html, body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: "SimHei", "黑体", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  font-family: "FusionPixel10", "SimHei", "黑体", "Microsoft YaHei", sans-serif;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
@@ -561,9 +568,9 @@ body.lowq .wslot { box-shadow: none; }
   padding: 26px 10px 18px;
 }
 .title {
-  font-family: "Noto Sans SC Title", "Microsoft YaHei", sans-serif;
-  font-size: clamp(54px, 9vw, 93px);
-  font-weight: 900;
+  font-family: "FusionPixel10", "SimHei", "Microsoft YaHei", sans-serif;
+  font-size: clamp(60px, 10vw, 90px);
+  font-weight: 400;
   letter-spacing: 0.14em;
   background: linear-gradient(180deg, #ffffff 0%, #7dd3fc 45%, #2563eb 100%);
   -webkit-background-clip: text;
