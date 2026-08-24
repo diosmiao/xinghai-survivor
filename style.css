@@ -6,7 +6,7 @@
 }
 @font-face {
   font-family: "FusionPixel10";
-  src: url("fonts/FusionPixel10.ttf") format("truetype");
+  src: url("fonts/FusionPixel10.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
