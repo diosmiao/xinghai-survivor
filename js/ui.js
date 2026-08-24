@@ -2262,7 +2262,8 @@ UI.updateHUD = function () {
       el.textContent = v;
     }
   };
-  hudSet('timer', E.timer, fmtTime(G.time));
+  // 顶部时间：15分钟倒计时（900秒递减，到 0 为止）
+  hudSet('timer', E.timer, fmtTime(Math.max(0, 900 - G.time)));
   hudSet('kills', E.kills, G.kills);
   hudSet('coins', E.coins, Math.floor(G.coins));
   const combo = E.combo;
