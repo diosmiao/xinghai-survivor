@@ -604,6 +604,8 @@ G.newRun = function (charId, mode, levelId) {
   persistSave();
   G.time = 0;
   G.elapsed = 0;
+  G.tempBuffs = { speed: 0, dmg: 0 };
+  G.lootSpawnedUpTo = 0;
   G.level = 1;
   G.xp = 0;
   G.xpNext = G.xpFor(1);
@@ -659,6 +661,7 @@ G.newRun = function (charId, mode, levelId) {
     x: 0, y: 0, r: 18,
     hp: maxHp, maxHp,
     regen: ch.stats.regen || 0,
+    shield: 0,
     invuln: 0, hurtT: 0, dashT: 0, dashCd: 0, dashMax: 2.2, dashTrailT: 0, face: 0
   };
   G.cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0 };
@@ -729,6 +732,8 @@ G.restoreRun = function (snap) {
   G.state = 'game';
   G.time = snap.time;
   G.elapsed = snap.elapsed;
+  G.tempBuffs = { speed: 0, dmg: 0 };
+  G.lootSpawnedUpTo = 0;
   G.level = snap.level;
   G.xp = snap.xp;
   G.xpNext = snap.xpNext || G.xpFor(snap.level);
@@ -784,6 +789,7 @@ G.restoreRun = function (snap) {
     x: snap.player.x, y: snap.player.y, r: 18,
     hp: snap.player.hp, maxHp: snap.player.maxHp,
     regen: ch.stats.regen || 0,
+    shield: 0,
     invuln: 1, hurtT: 0, dashT: 0, dashCd: snap.player.dashCd || 0, dashMax: 2.2, dashTrailT: 0, face: 0
   };
   G.cam = { x: snap.player.x, y: snap.player.y, shake: 0, sx: 0, sy: 0 };
@@ -1004,6 +1010,16 @@ G.update = function (dtRaw) {
   G._stormRippleBudget = 6;
   G.time += dt;
   G.elapsed += dt;
+  // 功能性掉落物：每满1分钟在周围投2个（开局不投）
+  const lootStep = Math.floor(G.time / 30);
+  if (lootStep >= 1 && (G.lootSpawnedUpTo || 0) < lootStep) {
+    const r = Math.random();
+    const n = r < 0.5 ? 1 : r < 0.8 ? 2 : 3; // 1个50% / 2个30% / 3个20%
+    for (let i = 0; i < n; i++) G.spawnLoot();
+    G.lootSpawnedUpTo = lootStep;
+  }
+  // 临时增益倒计时
+  if (G.tempBuffs) for (const k in G.tempBuffs) if (G.tempBuffs[k] > 0) G.tempBuffs[k] = Math.max(0, G.tempBuffs[k] - dt);
   G.flash = Math.max(0, G.flash - dtRaw);
 
   if (!G.grid) G.grid = new SpatialGrid(96);
@@ -1162,7 +1178,7 @@ G.updateStormField = function (st) {
 };
 
 G.updateWeapons = function (dt) {
-  const haste = G.getHaste();
+  const haste = G.getHaste() * ((G.tempBuffs && G.tempBuffs.speed > 0) ? 2 : 1);
   const p = G.player;
   for (const id of G.weapons) {
     const def = EVO_WEAPONS[id] || WEAPONS[id];
@@ -2089,6 +2105,7 @@ G.damageEnemy = function (e, dmg, opts) {
   }
   const mul = (G.char.stats.dmgMul || 1) * (1 + (G.boosts.stat_dmg || 0) * 0.09) * (1 + (0.06 + G.save.meta.meta_power * 0.03));
   let final = dmg * mul;
+  if (G.tempBuffs && G.tempBuffs.dmg > 0) final *= 1.6;
   if (opts.purify) {
     e.purifyT = Math.max(e.purifyT || 0, opts.purifyDur || 2);
     e.purifyMul = Math.max(e.purifyMul || 0, opts.purify);
@@ -2325,6 +2342,80 @@ G.spawnChest = function (x, y) {
   for (const pk of G.pickups) if (pk.kind === 'chest') chestCount++;
   if (chestCount >= 20) return;
   G.pickups.push({ kind: 'chest', x, y, r: 15, t: rand(0, TAU), absorb: false });
+};
+
+function weightedLoot(pool) {
+  let total = 0;
+  for (const p of pool) total += p[1];
+  let r = Math.random() * total;
+  for (const pair of pool) { r -= pair[1]; if (r <= 0) return pair[0]; }
+  return pool[pool.length - 1][0];
+}
+function pickLootType(minute) {
+  // 所有掉落物全程可出，但越高阶随时间权重上升：
+  // k = 时间/15 分钟，0→1。普通掉落基本恒定，稀有/史诗随时间放大，越到后期越好。
+  const k = Math.min(1, minute / 15);
+  const pool = [
+    ['heal', 40],
+    ['speed', 34],
+    ['dmg', 26],
+    ['burst', 10 * (1 + k * 3)],
+    ['shield', 10 * (1 + k * 3)],
+    ['magnet', 5 * (1 + k * 8)]
+  ];
+  return weightedLoot(pool);
+}
+
+G.spawnLoot = function (x, y) {
+  const p = G.player;
+  if (!p) return;
+  let lootCount = 0;
+  for (const pk of G.pickups) if (pk.kind === 'loot') lootCount++;
+  if (lootCount >= 8) return;
+  const type = pickLootType(Math.floor(G.time / 60));
+  let lx = x, ly = y;
+  if (lx === undefined) {
+    const a = rand(0, TAU);
+    const d = Math.random() < 0.35 ? rand(1750, 2800) : rand(550, 1500); // 35% 刷更远，触发罗盘贴边指示
+    lx = p.x + Math.cos(a) * d;
+    ly = p.y + Math.sin(a) * d;
+  }
+  G.pickups.push({ kind: 'loot', lootType: type, x: lx, y: ly, r: 16, t: rand(0, TAU), life: 40, absorb: false });
+};
+
+G.lootBurst = function () {
+  const p = G.player;
+  const radius = Math.hypot(window.innerWidth / 2, window.innerHeight / 2) + 340;
+  const dmg = 500;
+  G.ringDamage(p.x, p.y, radius, dmg, { kx: p.x, ky: p.y, kb: 130, wid: 'loot_burst' });
+  G.effects.push({ type: 'ring', x: p.x, y: p.y, color: '#ff9a3d', t: 0.6, max: 0.6, r0: 22, r1: radius, width: 10 });
+  addShake(9);
+  AudioSys.sfx('shock');
+};
+
+G.applyLoot = function (type) {
+  const p = G.player;
+  switch (type) {
+    case 'heal': {
+      const heal = Math.round(p.maxHp * 0.25);
+      p.hp = Math.min(p.maxHp, p.hp + heal);
+      toast('急救舱', `船体 +${heal}`);
+      AudioSys.sfx('level');
+      break;
+    }
+    case 'speed': G.tempBuffs.speed = 10; toast('超载核心', '攻速 ×2.0（10秒）'); AudioSys.sfx('evolve'); break;
+    case 'dmg': G.tempBuffs.dmg = 10; toast('星辉祝福', '伤害 ×1.6（10秒）'); AudioSys.sfx('evolve'); break;
+    case 'shield': p.shield = (p.shield || 0) + 300; toast('相位护盾', '护盾 +300'); AudioSys.sfx('evolve'); break;
+    case 'burst': G.lootBurst(); toast('清屏脉冲', '全屏冲击'); AudioSys.sfx('evolve'); break;
+    case 'magnet': {
+      for (const pk of G.pickups) if (pk.kind === 'gem') pk.absorb = true;
+      toast('引力磁铁', '全场经验吸附');
+      AudioSys.sfx('level');
+      break;
+    }
+    default: break;
+  }
+  if (G.stats) G.stats.loot = (G.stats.loot || 0) + 1;
 };
 
 G.explodeLance = function (pr, heldList) {
@@ -3282,6 +3373,12 @@ G.updatePickups = function (dt) {
     const g = G.pickups[i];
     g.t += dt;
     const d = dist(p.x, p.y, g.x, g.y);
+    if (g.kind === 'loot') {
+      g.life = (g.life || 40) - dt;
+      if (g.life <= 0) { G.pickups.splice(i, 1); continue; }
+      if (d < p.r + g.r + 6) { G.applyLoot(g.lootType); G.pickups.splice(i, 1); continue; }
+      continue;
+    }
     if (g.kind === 'chest') {
       if (d < p.r + g.r + 8) {
         if (G.stats) G.stats.chests++;
@@ -3468,7 +3565,7 @@ G.updateEffects = function (dt) {
         G.effects.splice(i, 1);
         G.explodeAt(ef.x, ef.y, ef.radius, ef.dmg, { env: true });
         const pd = dist(G.player.x, G.player.y, ef.x, ef.y);
-        if (pd < ef.radius + G.player.r) G.damagePlayer(ef.dmg, { hitCd: 0.5 });
+        if (pd < ef.radius + G.player.r) G.damagePlayer(ef.dmg, { hitCd: 0.5, ignoreCap: true });
         if (G.effects.length < 160) {
           G.effects.push({ type: 'meteorRock', x: ef.x, y: ef.y, r: 26 + Math.random() * 10, t: 12, max: 12, rseed: ef.x + ef.y * 1.7 });
         }
@@ -3530,8 +3627,9 @@ G.updateSpawning = function (dt) {
   }
   // 陨石雨事件：第 5 / 10 / 14 分钟各一波
   if (G.meteorNext !== null && G.elapsed >= G.meteorNext) {
+    const w = G.meteorNext;
     G.meteorNext = METEOR_TIMES.find(t => t > G.elapsed) || null;
-    G.meteorRain = { t: 30, next: 0.8 };
+    G.meteorRain = { t: 30, next: 0.8, dmg: w === 300 ? 100 : w === 600 ? 200 : 300 };
     toast('陨石雨来袭', '注意落点，走位躲避');
     AudioSys.sfx('evolve');
   }
@@ -3550,7 +3648,7 @@ G.updateSpawning = function (dt) {
           G.effects.push({
             type: 'warn', kind: 'meteor',
             x: G.player.x + Math.cos(a) * rr, y: G.player.y + Math.sin(a) * rr,
-            r: 60, t: 1.0, max: 1.0, dmg: 50 + Math.random() * 50, radius: 60, wid: 'event_meteor'
+            r: 60, t: 1.0, max: 1.0, dmg: G.meteorRain.dmg, radius: 60, wid: 'event_meteor'
           });
         }
       }
@@ -3773,9 +3871,21 @@ G.damagePlayer = function (dmg, opts) {
     return;
   }
     const capPct = opts.boss ? phaseLerp(G.elapsed, BOSS_CAP_CUTS) : opts.elite ? 0.22 : phaseLerp(G.elapsed, DMG_CAP_CUTS);
-  dmg = Math.min(dmg, p.maxHp * capPct);
+  if (!opts.ignoreCap) dmg = Math.min(dmg, p.maxHp * capPct);
     const flat = 8 + Math.floor((G.passiveLv.passive_plating || 0) * 2) + (G.char.stats.armor || 0) + (1 + G.save.meta.meta_armor * 0.5);
   dmg = Math.max(1, dmg - (opts.armorIgnore ? 0 : flat));
+  // 相位护盾：优先抵扣
+  if (p.shield > 0) {
+    const absorbed = Math.min(p.shield, dmg);
+    p.shield -= absorbed;
+    dmg -= absorbed;
+    if (dmg <= 0) {
+      addFloat(p.x, p.y - 30, p.shield > 0 ? '护盾' : '护盾破碎', '#5be0d0', 14);
+      AudioSys.sfx(p.shield > 0 ? 'stat_pickup' : 'hurt');
+      return;
+    }
+    if (p.shield <= 0) { addFloat(p.x, p.y - 30, '护盾破碎', '#5be0d0', 14); AudioSys.sfx('hurt'); }
+  }
   p.hp -= dmg;
   p.invuln = opts.hitCd || 0.5;
   p.hurtT = 0.35;
