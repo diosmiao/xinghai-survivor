@@ -1392,12 +1392,12 @@ function drawFeathers(t) {
   }
 }
 const LOOT_META = {
-  heal:   { icon: 'heart',   color: '#ff9fb0', glow: '#ff7fa0' },
-  speed:  { icon: 'chevron', color: '#ffcf3e', glow: '#ffd75e' },
-  dmg:    { icon: 'chevron', color: '#ffcf3e', glow: '#ffd75e' },
-  burst:  { icon: 'burst',   color: '#ff8a3d', glow: '#ff9a4d' },
-  shield: { icon: 'shield',  color: '#5be0d0', glow: '#5be0d0' },
-  magnet: { icon: 'magnet',  color: '#5a7bff', glow: '#5a7bff' }
+  heal:   { icon: 'heart',     color: '#ff9fb0', glow: '#ff7fa0' },
+  speed:  { icon: 'lightning', color: '#4db8ff', glow: '#5ac8ff' },
+  dmg:    { icon: 'up',        color: '#ffcf3e', glow: '#ffd75e' },
+  burst:  { icon: 'burst',     color: '#ff8a3d', glow: '#ff9a4d' },
+  shield: { icon: 'shield',    color: '#5be0d0', glow: '#5be0d0' },
+  magnet: { icon: 'magnet',    color: '#5a7bff', glow: '#5a7bff' }
 };
 function drawLootIcon(ctx, icon, x, y, s, color) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s / 16, s / 16);
@@ -1418,6 +1418,15 @@ function drawLootIcon(ctx, icon, x, y, s, color) {
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.fill();
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = 'round';
     for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); ctx.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); ctx.stroke(); }
+  } else if (icon === 'up') { // 朝上的箭头（伤害增益）
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(0, -3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-5, 0); ctx.lineTo(5, 0); ctx.closePath(); ctx.fill();
+  } else if (icon === 'lightning') { // 蓝色闪电（攻速增益）
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(2, -8); ctx.lineTo(-3.5, 1); ctx.lineTo(-0.5, 1); ctx.lineTo(-2, 8); ctx.lineTo(3.5, -1); ctx.lineTo(0.5, -1);
+    ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
