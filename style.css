@@ -527,6 +527,16 @@ body.lowq .wslot { box-shadow: none; }
   backdrop-filter: none;
 }
 #settingsScreen { z-index: 25; }
+.menu-version {
+  position: absolute;
+  left: 18px;
+  bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.6;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .panel-center {

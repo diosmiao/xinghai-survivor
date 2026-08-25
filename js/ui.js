@@ -2438,6 +2438,11 @@ function wireUI() {
 }
 
 function boot() {
+  // 主界面左下角版本号：自动读取 index.html 脚本的 ?v= 缓存版本
+  const _vSrc = (document.querySelector('script[src*="?v="]') || {}).src || '';
+  const _vm = _vSrc.match(/[?&]v=([^&]+)/);
+  const _mvEl = document.getElementById('menuVersion');
+  if (_mvEl) _mvEl.textContent = _vm ? ('v=' + _vm[1]) : '';
   const savedPerf = G.save && ['off', 'on', 'auto'].includes(G.save.perf) ? G.save.perf : (G.save && G.save.lowq ? 'on' : 'off');
   DEV.perfMode = savedPerf;
   DEV.autoLow = false;
