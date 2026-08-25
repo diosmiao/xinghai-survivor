@@ -2458,6 +2458,9 @@ function boot() {
   window.addEventListener('touchstart', unlockAudio);
   initVolSliders();
   initRenderer();
+  // 懒加载：启动不再拉取全部贴图，只预热主界面飞船，其余交空闲批次加载
+  warmSpriteCache();
+  warmMenuShip();
   const spriteLq = DEV.lowQuality;
   DEV.lowQuality = true;
   for (const id in ENEMY_TYPES) {

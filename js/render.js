@@ -73,9 +73,6 @@ function initRenderer() {
     { x: 0.2, y: 0.85, r: 150, color: '#9d174d' },
     { x: 0.5, y: 0.48, r: 210, color: '#312e81' }
   ];
-  if (typeof Image !== 'undefined') {
-    for (const n of new Set([...Object.values(CHAR_SHIP), ...Object.values(ENEMY_SPRITE), ...Object.values(BOSS_SPRITE), ...METEOR_BIG_POOL, ...METEOR_MED_POOL, ...METEOR_SMALL_POOL])) getShipSprite(n);
-  }
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
 }
@@ -2645,6 +2642,42 @@ function getTintedShip(name, tint) {
   g.fillRect(0, 0, c.width, c.height);
   shipTintCache[key] = c;
   return c;
+}
+
+// 懒加载：不再在启动时一次性创建全部贴图 Image。
+// 优先在空闲时机分批预热，避免卡启动，同时尽量让敌人/BOSS 出现前就已就位（减少中途回退成矢量图）。
+const SPRITE_LOAD_ORDER = [
+  ...Object.values(CHAR_SHIP),
+  ...Object.values(ENEMY_SPRITE),
+  ...Object.values(BOSS_SPRITE),
+  ...METEOR_BIG_POOL,
+  ...METEOR_MED_POOL,
+  ...METEOR_SMALL_POOL
+];
+let spriteWarmStarted = false;
+function warmSpriteCache() {
+  if (spriteWarmStarted || typeof Image === 'undefined') return;
+  spriteWarmStarted = true;
+  const names = [...new Set(SPRITE_LOAD_ORDER)];
+  let i = 0;
+  const batch = 3;
+  const schedule = (fn) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 900 });
+    else setTimeout(fn, 24);
+  };
+  const tick = () => {
+    for (let k = 0; k < batch && i < names.length; k++) getShipSprite(names[i++]);
+    if (i < names.length) schedule(tick);
+  };
+  schedule(tick);
+}
+
+// 预热一帧内最可能肉眼可见的“星语者”主界面飞船，保证菜单首屏就出贴图，其余全部交给懒加载。
+function warmMenuShip() {
+  if (typeof Image === 'undefined') return;
+  const ch = CHARACTERS.find(x => x.id === 'char_scout');
+  const sprName = ch && CHAR_SHIP[ch.id];
+  if (sprName) getShipSprite(sprName);
 }
 
 function drawCharFigure(ctx, ch, t) {
